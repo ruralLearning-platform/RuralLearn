@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Teacher Dashboard - RuralLearn</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #eef3ff;
+            margin: 0;
+        }
+
+        header {
+            background: #101b58;
+            color: white;
+            padding: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 30px auto;
+            padding: 15px;
+        }
+
+        .box {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #ccc;
+        }
+
+        input, select {
+            width: 95%;
+            padding: 11px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            background: #1769c2;
+            color: white;
+            padding: 11px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .item {
+            border-bottom: 1px solid #ddd;
+            padding: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>RuralLearn - Teacher Portal</h2>
+    <button onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+    <h1>Welcome, Teacher! 👩‍🏫</h1>
+
+    <div class="box">
+        <h2>📚 Upload Study Notes</h2>
+
+        <input id="noteTitle" placeholder="Enter Notes Title">
+
+        <select id="noteSubject">
+            <option>Mathematics</option>
+            <option>Science</option>
+            <option>English</option>
+            <option>Social Science</option>
+            <option>Computer Science</option>
+        </select>
+
+        <input type="file" id="noteFile" accept=".pdf">
+
+        <button onclick="addNote()">Upload Notes</button>
+    </div>
+
+    <div class="box">
+        <h2>🎥 Add Educational Videos</h2>
+
+        <input id="videoTitle" placeholder="Enter Video Title">
+
+        <input id="videoURL"
+               placeholder="Paste YouTube Video Link">
+
+        <button onclick="addVideo()">Add Video</button>
+    </div>
+
+    <div class="box">
+        <h2>📝 Create Quiz</h2>
+
+        <input id="quizQuestion" placeholder="Enter Question">
+
+        <input id="option1" placeholder="Option 1">
+        <input id="option2" placeholder="Option 2">
+        <input id="option3" placeholder="Option 3">
+        <input id="option4" placeholder="Option 4">
+
+        <select id="correctAnswer">
+            <option value="0">Correct Answer: Option 1</option>
+            <option value="1">Correct Answer: Option 2</option>
+            <option value="2">Correct Answer: Option 3</option>
+            <option value="3">Correct Answer: Option 4</option>
+        </select>
+
+        <button onclick="addQuiz()">Add Quiz</button>
+    </div>
+
+    <div class="box">
+        <h2>📋 Uploaded Content</h2>
+        <div id="contentList"></div>
+    </div>
+
+</div>
+
+<script>
+
+
+let notes = JSON.parse(localStorage.getItem("notes") || "[]");
+let videos = JSON.parse(localStorage.getItem("videos") || "[]");
+let quizzes = JSON.parse(localStorage.getItem("quizzes") || "[]");
+
+// Add PDF Notes
+function addNote() {
+    let title = document.getElementById("noteTitle").value;
+    let subject = document.getElementById("noteSubject").value;
+    let file = document.getElementById("noteFile").files[0];
+
+    if (!title || !file) {
+        alert("Enter title and select a PDF!");
+        return;
+    }
+
+    if (file.type !== "application/pdf") {
+        alert("Please select a PDF file.");
+        return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+        alert("Please select a PDF smaller than 2 MB.");
+        return;
+    }
+
+    let reader = new FileReader();
+
+    reader.onload = function() {
+        notes.push({
+            title: title,
+            subject: subject,
+            file: reader.result
+        });
+
+        localStorage.setItem("notes", JSON.stringify(notes));
+
+        alert("Notes uploaded successfully!");
+        document.getElementById("noteTitle").value = "";
+        document.getElementById("noteFile").value = "";
+        showContent();
+    };
+
+    reader.readAsDataURL(file);
+}
+
+// Add Video
+function addVideo() {
+    let title = document.getElementById("videoTitle").value;
+    let url = document.getElementById("videoURL").value.trim();
+
+    if (!title || !url) {
+        alert("Enter video title and link!");
+        return;
+    }
+
+    if (!/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(url)) {
+        alert("Please enter a valid YouTube link.");
+        return;
+    }
+
+    videos.push({title: title, url: url});
+
+    localStorage.setItem("videos", JSON.stringify(videos));
+
+    alert("Video added successfully!");
+    document.getElementById("videoTitle").value = "";
+    document.getElementById("videoURL").value = "";
+    showContent();
+}
+
+// Add Quiz
+function addQuiz() {
+    let question = document.getElementById("quizQuestion").value;
+    let options = [
+        document.getElementById("option1").value,
+        document.getElementById("option2").value,
+        document.getElementById("option3").value,
+        document.getElementById("option4").value
+    ];
+
+    let answer = Number(document.getElementById("correctAnswer").value);
+
+    if (!question || options.some(option => !option.trim())) {
+        alert("Fill in the question and all four options!");
+        return;
+    }
+
+    quizzes.push({
+        question: question,
+        options: options,
+        answer: answer
+    });
+
+    localStorage.setItem("quizzes", JSON.stringify(quizzes));
+
+    alert("Quiz added successfully!");
+    document.getElementById("quizQuestion").value = "";
+    for (let i = 1; i <= 4; i++) {
+        document.getElementById("option" + i).value = "";
+    }
+
+    showContent();
+}
+
+// Display uploaded content
+function showContent() {
+    let list = document.getElementById("contentList");
+
+    list.innerHTML = "";
+
+    notes.forEach((n, i) => {
+        list.innerHTML += `
+        <div class="item">
+            📚 ${n.title} - ${n.subject}
+            <button onclick="deleteItem('notes', ${i})">Delete</button>
+        </div>`;
+    });
+
+    videos.forEach((v, i) => {
+        list.innerHTML += `
+        <div class="item">
+            🎥 ${v.title}
+            <button onclick="deleteItem('videos', ${i})">Delete</button>
+        </div>`;
+    });
+
+    quizzes.forEach((q, i) => {
+        list.innerHTML += `
+        <div class="item">
+            📝 ${q.question}
+            <button onclick="deleteItem('quizzes', ${i})">Delete</button>
+        </div>`;
+    });
+}
+
+function deleteItem(type, index) {
+    if (!confirm("Delete this content?")) return;
+
+    if (type === "notes") notes.splice(index, 1);
+    if (type === "videos") videos.splice(index, 1);
+    if (type === "quizzes") quizzes.splice(index, 1);
+
+    localStorage.setItem(type, JSON.stringify(
+        type === "notes" ? notes :
+        type === "videos" ? videos : quizzes
+    ));
+
+    showContent();
+}
+
+
+
+showContent();
+</script>
+
+
+<script type="module">
+    import { auth } from "./firebase.js";
+
+    import {
+        signOut
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    import {
+        protectDashboard
+    } from "./auth-guard.js";
+
+    // Check that the logged-in user is a teacher
+    protectDashboard("teacher");
+
+    // Firebase logout
+    window.logout = async function () {
+        try {
+            await signOut(auth);
+            window.location.replace("teacher-login.html");
+        } catch (error) {
+            console.error("Logout error:", error);
+            alert("Unable to logout. Please try again.");
+        }
+    };
+</script>
+</body>
+</html>

@@ -1,0 +1,400 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard - RuralLearn</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5fb;
+    color: #183153;
+}
+
+header {
+    background: #173b68;
+    color: white;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.logout {
+    background: #ffd34e;
+    color: #173b68;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.container {
+    padding: 30px;
+    max-width: 1100px;
+    margin: auto;
+}
+
+.welcome {
+    margin-bottom: 25px;
+}
+
+.welcome h1 {
+    margin-bottom: 10px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #00000012;
+    text-align: center;
+}
+
+.card .emoji {
+    font-size: 40px;
+    margin-bottom: 15px;
+}
+
+.card h3 {
+    margin-bottom: 12px;
+}
+
+.card p {
+    color: #64748b;
+    margin-bottom: 20px;
+}
+
+.card a {
+    display: inline-block;
+    background: #1e5b9a;
+    color: white;
+    padding: 10px 20px;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+.notice {
+    margin-top: 30px;
+    background: #fff5d9;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+.content-section {
+    padding: 25px;
+    max-width: 1000px;
+    margin: auto;
+}
+
+.content-section h2 {
+    margin: 20px 0;
+}
+
+.content-item {
+    background: white;
+    padding: 15px;
+    margin: 12px 0;
+    border-radius: 8px;
+}
+
+.content-item button {
+    padding: 9px 15px;
+    background: #1e5b9a;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    margin-top: 30px;
+    background: #173b68;
+    color: white;
+}
+
+@media(max-width: 600px) {
+    .container {
+        padding: 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>🎓 RuralLearn - Student Portal</h2>
+    <button class="logout" id="logoutButton">Logout</button>
+</header>
+
+<div class="container">
+
+    <div class="welcome">
+        <h1>Welcome, Student! 👋</h1>
+        <p>Learn, explore and achieve your dreams.</p>
+    </div>
+
+    <div class="cards">
+
+        <div class="card">
+            <div class="emoji">📚</div>
+            <h3>Study Notes</h3>
+            <p>Access subject-wise study materials.</p>
+            <a href="#studentNotes">View Notes</a>
+        </div>
+
+        <div class="card">
+            <div class="emoji">🎥</div>
+            <h3>Video Lessons</h3>
+            <p>Learn through educational videos.</p>
+            <a href="#studentVideos">Watch Videos</a>
+        </div>
+
+        <div class="card">
+            <div class="emoji">📝</div>
+            <h3>Online Quiz</h3>
+            <p>Test your knowledge and skills.</p>
+            <a href="#studentQuizzes">Start Quiz</a>
+        </div>
+
+    </div>
+
+    <div class="notice">
+        <h3>📢 Important Announcement</h3>
+        <p>Welcome to RuralLearn. Keep learning every day!</p>
+    </div>
+
+</div>
+
+<section class="content-section">
+
+    <h2>📚 Study Notes</h2>
+    <div id="studentNotes">Loading notes...</div>
+
+    <hr>
+
+    <h2>🎥 Educational Videos</h2>
+    <div id="studentVideos">Loading videos...</div>
+
+    <hr>
+
+    <h2>📝 Online Quiz</h2>
+    <div id="studentQuizzes">Loading quizzes...</div>
+
+</section>
+
+<footer>
+    <p>© 2026 RuralLearn | Digital Learning Platform</p>
+</footer>
+
+<script type="module">
+
+import { auth, db } from "./firebase.js";
+
+import {
+    onAuthStateChanged,
+    signOut
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+import {
+    doc,
+    getDoc
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const notesArea = document.getElementById("studentNotes");
+const videosArea = document.getElementById("studentVideos");
+const quizzesArea = document.getElementById("studentQuizzes");
+
+document.body.style.visibility = "hidden";
+
+onAuthStateChanged(auth, async (user) => {
+
+    if (!user) {
+        window.location.replace("student-login.html");
+        return;
+    }
+
+    try {
+
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+
+        if (!userDoc.exists() ||
+            userDoc.data().role !== "student") {
+
+            await signOut(auth);
+            window.location.replace("student-login.html");
+            return;
+        }
+
+        document.body.style.visibility = "visible";
+
+        loadStudentContent();
+
+    } catch (error) {
+
+        console.error(error);
+        await signOut(auth);
+        window.location.replace("student-login.html");
+
+    }
+
+});
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+
+    try {
+        await signOut(auth);
+        window.location.replace("student-login.html");
+    } catch (error) {
+        alert("Logout failed. Please try again.");
+    }
+
+});
+
+async function loadStudentContent() {
+
+    // Existing localStorage content display.
+    // This will be connected to Firestore in the next stage.
+
+    const notes = JSON.parse(localStorage.getItem("notes") || "[]");
+    const videos = JSON.parse(localStorage.getItem("videos") || "[]");
+    const quizzes = JSON.parse(localStorage.getItem("quizzes") || "[]");
+
+    notesArea.replaceChildren();
+
+    if (notes.length === 0) {
+        notesArea.textContent = "No notes uploaded yet.";
+    }
+
+    notes.forEach(note => {
+
+        const card = document.createElement("div");
+        card.className = "content-item";
+
+        const title = document.createElement("h3");
+        title.textContent = note.title || "Study Notes";
+
+        const subject = document.createElement("p");
+        subject.textContent = "Subject: " + (note.subject || "");
+
+        const link = document.createElement("a");
+        link.textContent = "View / Download Notes";
+        link.href = note.file || "#";
+        link.target = "_blank";
+        link.rel = "noopener";
+
+        card.append(title, subject, link);
+        notesArea.appendChild(card);
+
+    });
+
+    videosArea.replaceChildren();
+
+    if (videos.length === 0) {
+        videosArea.textContent = "No videos uploaded yet.";
+    }
+
+    videos.forEach(video => {
+
+        const card = document.createElement("div");
+        card.className = "content-item";
+
+        const title = document.createElement("h3");
+        title.textContent = video.title || "Educational Video";
+
+        const link = document.createElement("a");
+        link.textContent = "Watch Video";
+        link.href = video.url || "#";
+        link.target = "_blank";
+        link.rel = "noopener";
+
+        card.append(title, link);
+        videosArea.appendChild(card);
+
+    });
+
+    quizzesArea.replaceChildren();
+
+    if (quizzes.length === 0) {
+        quizzesArea.textContent = "No quizzes available yet.";
+    }
+
+    quizzes.forEach((quiz, index) => {
+
+        const card = document.createElement("div");
+        card.className = "content-item";
+
+        const question = document.createElement("h3");
+        question.textContent = (index + 1) + ". " + quiz.question;
+
+        card.appendChild(question);
+
+        quiz.options.forEach((option, i) => {
+
+            const label = document.createElement("label");
+            const radio = document.createElement("input");
+
+            radio.type = "radio";
+            radio.name = "question" + index;
+            radio.value = i;
+
+            label.append(radio, document.createTextNode(" " + option));
+            label.style.display = "block";
+            label.style.margin = "10px 0";
+
+            card.appendChild(label);
+
+        });
+
+        const button = document.createElement("button");
+        button.textContent = "Submit Answer";
+
+        const result = document.createElement("p");
+
+        button.addEventListener("click", () => {
+
+            const selected = card.querySelector(
+                'input[name="question' + index + '"]:checked'
+            );
+
+            if (!selected) {
+                result.textContent = "Please select an answer!";
+            } else if (Number(selected.value) === Number(quiz.answer)) {
+                result.textContent = "Correct Answer! 🎉";
+            } else {
+                result.textContent = "Wrong Answer. Try again!";
+            }
+
+        });
+
+        card.append(button, result);
+        quizzesArea.appendChild(card);
+
+    });
+
+}
+
+</script>
+
+</body>
+</html>
